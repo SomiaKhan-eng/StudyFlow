@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StudyFlow — Learn with Joy</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Quicksand:wght@400;600;700&display=swap');
+
+    :root {
+      --peach: #FDEBD0;
+      --peach-dark: #F5CBA7;
+      --orange: #E8955A;
+      --orange-dark: #D4784A;
+      --purple: #7B6BAE;
+      --purple-dark: #5C4F8A;
+      --purple-light: #EDE9F8;
+      --green: #6BAE8A;
+      --green-dark: #4a9470;
+      --red: #E87070;
+      --yellow: #F5C842;
+      --bg: #FEF5EC;
+      --surface: #FFFAF5;
+      --text: #3A2E2E;
+      --text-muted: #9E8A7A;
+      --border: #F0DDD0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Quicksand', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeInUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeInLeft { from { opacity:0; transform:translateX(-30px); } to { opacity:1; transform:translateX(0); } }
+    @keyframes fadeInRight { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:translateX(0); } }
+    @keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-14px); } }
+    @keyframes floatSlow { 0%,100% { transform:translateY(0) rotate(0deg); } 50% { transform:translateY(-20px) rotate(5deg); } }
+    @keyframes wiggle { 0%,100%{transform:rotate(-3deg);} 50%{transform:rotate(3deg);} }
+    @keyframes blink { 0%,100%{transform:scaleY(1);} 45%{transform:scaleY(1);} 50%{transform:scaleY(0.05);} 55%{transform:scaleY(1);} }
+    @keyframes walk { 0%{transform:translateX(0) scaleX(1);} 48%{transform:translateX(120px) scaleX(1);} 50%{transform:translateX(120px) scaleX(-1);} 98%{transform:translateX(0) scaleX(-1);} 100%{transform:translateX(0) scaleX(1);} }
+    @keyframes shimmer { 0%{background-position:-200% center;} 100%{background-position:200% center;} }
+    @keyframes starPop { 0%{transform:scale(0) rotate(0);opacity:0;} 60%{transform:scale(1.2) rotate(20deg);opacity:1;} 100%{transform:scale(1) rotate(0);opacity:1;} }
+    @keyframes cloudDrift { 0%{transform:translateX(0);} 100%{transform:translateX(40px);} }
+    @keyframes grassWave { 0%,100%{transform:rotate(-2deg) translateY(0);} 50%{transform:rotate(2deg) translateY(-2px);} }
+    @keyframes bounce { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+    @keyframes spin { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+
+    .animate-in { animation: fadeInUp 0.7s ease both; }
+    .animate-left { animation: fadeInLeft 0.7s ease both; }
+    .animate-right { animation: fadeInRight 0.7s ease both; }
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+    .delay-5 { animation-delay: 0.5s; }
+
+    /* ── Navbar ── */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      background: rgba(255,250,245,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--border);
+      padding: 14px 48px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 20px rgba(232,149,90,0.1);
+    }
+    .nav-brand {
+      font-family: 'Baloo 2', cursive;
+      font-size: 1.6rem; font-weight: 800;
+      color: var(--orange-dark);
+      display: flex; align-items: center; gap: 8px;
+      text-decoration: none;
+    }
+    .nav-brand i { color: var(--orange); }
+    .nav-brand span { color: var(--purple); }
+    .nav-actions { display: flex; gap: 10px; }
+    .btn-nav-ghost {
+      padding: 9px 22px; border-radius: 999px;
+      border: 2px solid var(--border);
+      background: transparent;
+      font-family: 'Quicksand', sans-serif; font-weight: 700; font-size: 0.9rem;
+      color: var(--text-muted); cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn-nav-ghost:hover { background: var(--peach); border-color: var(--peach-dark); color: var(--orange-dark); }
+    .btn-nav-primary {
+      padding: 9px 22px; border-radius: 999px;
+      background: linear-gradient(135deg, var(--orange), var(--orange-dark));
+      border: none; color: white;
+      font-family: 'Quicksand', sans-serif; font-weight: 700; font-size: 0.9rem;
+      cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      box-shadow: 0 4px 14px rgba(232,149,90,0.4);
+      transition: all 0.2s;
+    }
+    .btn-nav-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(232,149,90,0.5); }
+
+    /* ── Hero Section ── */
+    .hero {
+      min-height: 100vh;
+      padding: 120px 48px 60px;
+      display: flex; align-items: center;
+      position: relative; overflow: hidden;
+      background: linear-gradient(160deg, #fff8f0 0%, #fef0ff 50%, #f0f4ff 100%);
+    }
+
+    .hero-content {
+      max-width: 560px; z-index: 2; position: relative;
+    }
+
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--purple-light); color: var(--purple-dark);
+      padding: 6px 16px; border-radius: 999px;
+      font-weight: 700; font-size: 0.85rem;
+      border: 2px solid rgba(123,107,174,0.2);
+      margin-bottom: 24px;
+      animation: fadeInUp 0.6s ease both;
+    }
+    .hero-tag i { color: var(--purple); }
+
+    .hero h1 {
+      font-family: 'Baloo 2', cursive;
+      font-size: 3.8rem; font-weight: 800;
+      line-height: 1.1; color: var(--text);
+      margin-bottom: 20px;
+      animation: fadeInUp 0.6s ease 0.1s both;
+    }
+    .hero h1 .highlight {
+      background: linear-gradient(135deg, var(--orange), var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero h1 .highlight2 {
+      background: linear-gradient(135deg, var(--purple), var(--green));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: 1.15rem; color: var(--text-muted);
+      font-weight: 600; line-height: 1.7;
+      margin-bottom: 36px;
+      animation: fadeInUp 0.6s ease 0.2s both;
+    }
+
+    .hero-btns {
+      display: flex; gap: 14px; flex-wrap: wrap;
+      animation: fadeInUp 0.6s ease 0.3s both;
+    }
+
+    .btn-hero-primary {
+      padding: 15px 36px; border-radius: 999px;
+      background: linear-gradient(135deg, var(--orange), var(--purple));
+      color: white; border: none; font-family: 'Quicksand', sans-serif;
+      font-weight: 800; font-size: 1.05rem;
+      cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 10px;
+      box-shadow: 0 6px 24px rgba(232,149,90,0.4);
+      transition: all 0.25s;
+    }
+    .btn-hero-primary:hover { transform: translateY(-3px); box-shadow: 0 10px 32px rgba(232,149,90,0.5); color: white; text-decoration: none; }
+
+    .btn-hero-ghost {
+      padding: 15px 36px; border-radius: 999px;
+      background: transparent; color: var(--text);
+      border: 2px solid var(--border);
+      font-family: 'Quicksand', sans-serif; font-weight: 700; font-size: 1.05rem;
+      cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 10px;
+      transition: all 0.2s;
+    }
+    .btn-hero-ghost:hover { background: var(--peach); border-color: var(--peach-dark); color: var(--orange-dark); text-decoration: none; }
+
+    /* ── Hero Illustration (right side) ── */
+    .hero-art {
+      position: absolute; right: 6%; top: 50%;
+      transform: translateY(-50%);
+      width: 420px; height: 420px;
+      z-index: 1;
+    }
+
+    /* big soft circle background */
+    .art-circle {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 380px; height: 380px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(232,149,90,0.12), rgba(123,107,174,0.08));
+      border: 3px solid rgba(232,149,90,0.15);
+    }
+
+    /* pixel bear reading */
+    .pixel-bear {
+      position: absolute; bottom: 60px; left: 50%;
+      transform: translateX(-50%);
+      animation: float 3s ease-in-out infinite;
+    }
+
+    /* pixel clouds */
+    .pixel-cloud {
+      position: absolute;
+      animation: cloudDrift 6s ease-in-out infinite alternate;
+    }
+    .pixel-cloud-1 { top: 60px; left: 30px; animation-delay: 0s; }
+    .pixel-cloud-2 { top: 40px; right: 40px; animation-delay: -3s; }
+
+    /* stars */
+    .pixel-star {
+      position: absolute;
+      animation: starPop 0.5s ease both, float 4s ease-in-out infinite;
+    }
+    .pixel-star-1 { top: 80px; left: 60px; animation-delay: 0.8s, 0.8s; }
+    .pixel-star-2 { top: 120px; right: 50px; animation-delay: 1s, 1s; }
+    .pixel-star-3 { bottom: 140px; right: 30px; animation-delay: 1.2s, 1.2s; }
+
+    /* floating books */
+    .pixel-book {
+      position: absolute;
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+    .pixel-book-1 { top: 100px; right: 60px; animation-delay: -1s; }
+    .pixel-book-2 { bottom: 130px; left: 20px; animation-delay: -2s; }
+
+    /* ground */
+    .art-ground {
+      position: absolute; bottom: 30px; left: 50%;
+      transform: translateX(-50%);
+    }
+
+    /* ── Floating dots background ── */
+    .dot { position: absolute; border-radius: 50%; pointer-events: none; }
+
+    /* ── Stats strip ── */
+    .stats-strip {
+      background: var(--surface);
+      border-top: 2px solid var(--border);
+      border-bottom: 2px solid var(--border);
+      padding: 28px 48px;
+      display: flex; justify-content: center; gap: 64px;
+      flex-wrap: wrap;
+    }
+    .stat-item { text-align: center; }
+    .stat-num {
+      font-family: 'Baloo 2', cursive;
+      font-size: 2rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--orange), var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-lbl { font-size: 0.85rem; color: var(--text-muted); font-weight: 700; margin-top: 2px; }
+
+    /* ── Section common ── */
+    section { padding: 90px 48px; }
+    .section-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--peach); color: var(--orange-dark);
+      padding: 6px 16px; border-radius: 999px;
+      font-weight: 700; font-size: 0.82rem;
+      border: 2px solid var(--peach-dark);
+      margin-bottom: 18px;
+    }
+    .section-title {
+      font-family: 'Baloo 2', cursive;
+      font-size: 2.4rem; font-weight: 800;
+      color: var(--text); line-height: 1.2; margin-bottom: 14px;
+    }
+    .section-sub {
+      font-size: 1.05rem; color: var(--text-muted);
+      font-weight: 600; line-height: 1.7; max-width: 540px;
+    }
+    .section-center { text-align: center; }
+    .section-center .section-sub { margin: 0 auto; }
+
+    /* ── Features ── */
+    .features-section { background: var(--surface); }
+    .features-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px; margin-top: 52px; max-width: 1100px; margin-left: auto; margin-right: auto;
+    }
+    .feature-card {
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 24px; padding: 30px 26px;
+      transition: all 0.25s; position: relative; overflow: hidden;
+    }
+    .feature-card::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 4px;
+      background: var(--card-accent, linear-gradient(90deg, var(--orange), var(--purple)));
+      border-radius: 24px 24px 0 0;
+    }
+    .feature-card:hover { transform: translateY(-6px); box-shadow: 0 12px 36px rgba(232,149,90,0.18); border-color: var(--peach-dark); }
+    .feature-icon {
+      width: 58px; height: 58px; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; margin-bottom: 18px;
+    }
+    .feature-card h3 {
+      font-family: 'Baloo 2', cursive;
+      font-size: 1.15rem; font-weight: 800; margin-bottom: 10px;
+    }
+    .feature-card p { font-size: 0.92rem; color: var(--text-muted); font-weight: 600; line-height: 1.6; }
+
+    /* ── How it works ── */
+    .how-section { background: var(--bg); }
+    .steps-row {
+      display: flex; gap: 0; max-width: 900px;
+      margin: 52px auto 0; position: relative; flex-wrap: wrap;
+      justify-content: center;
+    }
+    .steps-row::before {
+      content: ''; position: absolute;
+      top: 36px; left: 15%; right: 15%; height: 3px;
+      background: linear-gradient(90deg, var(--orange), var(--purple));
+      border-radius: 999px;
+    }
+    .step {
+      flex: 1; min-width: 160px; max-width: 200px;
+      text-align: center; padding: 0 16px;
+      position: relative; z-index: 1;
+    }
+    .step-num {
+      width: 72px; height: 72px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Baloo 2', cursive; font-size: 1.6rem; font-weight: 800;
+      margin: 0 auto 18px;
+      border: 3px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 4px 16px rgba(232,149,90,0.15);
+      transition: all 0.2s;
+    }
+    .step:hover .step-num { transform: scale(1.1); border-color: var(--orange); }
+    .step h4 { font-family: 'Baloo 2', cursive; font-size: 1rem; font-weight: 800; margin-bottom: 6px; }
+    .step p { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; line-height: 1.5; }
+
+    /* ── Burnout section ── */
+    .burnout-section {
+      background: linear-gradient(135deg, #fff8f0, #f5f0ff);
+      border-top: 2px solid var(--border); border-bottom: 2px solid var(--border);
+    }
+    .burnout-inner {
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; gap: 64px; flex-wrap: wrap;
+    }
+    .burnout-text { flex: 1; min-width: 280px; }
+    .burnout-card {
+      flex: 1; min-width: 280px; max-width: 400px;
+      background: var(--surface); border-radius: 24px;
+      border: 2px solid var(--border); padding: 28px;
+      box-shadow: 0 8px 32px rgba(232,149,90,0.12);
+    }
+    .burnout-card h4 {
+      font-family: 'Baloo 2', cursive; font-size: 1rem;
+      font-weight: 800; margin-bottom: 16px; color: var(--text-muted);
+    }
+    .meter-row { margin-bottom: 14px; }
+    .meter-label {
+      display: flex; justify-content: space-between;
+      font-size: 0.82rem; font-weight: 700; color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .meter-bar {
+      height: 10px; background: var(--peach);
+      border-radius: 999px; overflow: hidden;
+      border: 1px solid var(--peach-dark);
+    }
+    .meter-fill { height: 100%; border-radius: 999px; transition: width 1s ease; }
+    .risk-display {
+      margin-top: 18px; padding: 14px 18px;
+      border-radius: 16px; text-align: center;
+      font-family: 'Baloo 2', cursive; font-size: 1.4rem; font-weight: 800;
+    }
+    .risk-display.low { background: #d4f5e2; color: #1a7a45; }
+    .risk-display.medium { background: #fef3c7; color: #92600a; }
+    .risk-display.high { background: #fdd4d4; color: #a81a1a; }
+
+    /* ── CTA ── */
+    .cta-section {
+      background: linear-gradient(135deg, var(--orange-dark), var(--purple-dark));
+      padding: 90px 48px; text-align: center; position: relative; overflow: hidden;
+    }
+    .cta-section::before {
+      content: ''; position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .cta-section h2 {
+      font-family: 'Baloo 2', cursive; font-size: 2.8rem;
+      font-weight: 800; color: white; margin-bottom: 16px;
+      position: relative; z-index: 1;
+    }
+    .cta-section p {
+      font-size: 1.1rem; color: rgba(255,255,255,0.8);
+      font-weight: 600; margin-bottom: 36px;
+      position: relative; z-index: 1;
+    }
+    .btn-cta {
+      padding: 16px 44px; border-radius: 999px;
+      background: white; color: var(--orange-dark);
+      border: none; font-family: 'Quicksand', sans-serif;
+      font-weight: 800; font-size: 1.1rem; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 10px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.2);
+      transition: all 0.25s; position: relative; z-index: 1;
+    }
+    .btn-cta:hover { transform: translateY(-3px); box-shadow: 0 10px 32px rgba(0,0,0,0.3); color: var(--orange-dark); text-decoration: none; }
+
+    /* ── Footer ── */
+    footer {
+      background: var(--text); color: rgba(255,255,255,0.7);
+      padding: 48px; text-align: center;
+    }
+    .footer-brand {
+      font-family: 'Baloo 2', cursive; font-size: 1.8rem;
+      font-weight: 800; color: white; margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .footer-brand i { color: var(--orange); }
+    .footer-brand span { color: var(--purple-light); }
+    .footer-tagline { font-size: 0.9rem; margin-bottom: 28px; font-weight: 600; }
+    .footer-links {
+      display: flex; gap: 24px; justify-content: center;
+      flex-wrap: wrap; margin-bottom: 28px;
+    }
+    .footer-links a {
+      color: rgba(255,255,255,0.6); text-decoration: none;
+      font-weight: 600; font-size: 0.88rem;
+      display: flex; align-items: center; gap: 5px;
+      transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--orange); }
+    .footer-bottom {
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding-top: 20px; font-size: 0.82rem;
+      color: rgba(255,255,255,0.4); font-weight: 600;
+    }
+
+    /* pixel art SVGs */
+    .pixel { image-rendering: pixelated; }
+
+    @media (max-width: 768px) {
+      .hero { padding: 100px 24px 60px; }
+      .hero h1 { font-size: 2.6rem; }
+      .hero-art { display: none; }
+      .steps-row::before { display: none; }
+      section { padding: 60px 24px; }
+      .navbar { padding: 14px 24px; }
+      .stats-strip { gap: 32px; padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a class="nav-brand" href="/landing"><i class="fa-solid fa-book-open"></i> Study<span>Flow</span></a>
+    <div class="nav-actions">
+      <a href="/login" class="btn-nav-ghost"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+      <a href="/login" class="btn-nav-primary"><i class="fa-solid fa-star"></i> Get Started</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <!-- floating dots -->
+    <div class="dot" style="width:12px;height:12px;background:rgba(232,149,90,0.25);top:18%;left:5%;animation:float 5s ease-in-out infinite;position:absolute;"></div>
+    <div class="dot" style="width:8px;height:8px;background:rgba(123,107,174,0.3);top:35%;left:8%;animation:float 7s ease-in-out infinite 1s;position:absolute;"></div>
+    <div class="dot" style="width:16px;height:16px;background:rgba(107,174,138,0.2);bottom:25%;left:4%;animation:float 6s ease-in-out infinite 2s;position:absolute;"></div>
+
+    <div class="hero-content">
+      <div class="hero-tag animate-in"><i class="fa-solid fa-wand-magic-sparkles"></i> Smart Study Companion</div>
+
+      <h1>
+        Study <span class="highlight">Smarter</span>,<br/>
+        Stress <span class="highlight2">Lesser</span> 🌿
+      </h1>
+
+      <p class="hero-sub">
+        StudyFlow plans your studies intelligently, tracks your burnout risk,
+        and keeps you on track — so you can actually enjoy learning again.
+      </p>
+
+      <div class="hero-btns">
+        <a href="/login" class="btn-hero-primary"><i class="fa-solid fa-rocket"></i> Start for Free</a>
+        <a href="#features" class="btn-hero-ghost"><i class="fa-solid fa-circle-play"></i> See Features</a>
+      </div>
+    </div>
+
+    <!-- Hero Art -->
+    <div class="hero-art">
+      <div class="art-circle"></div>
+
+      <!-- pixel cloud 1 -->
+      <div class="pixel-cloud pixel-cloud-1">
+        <svg width="90" height="44" viewBox="0 0 90 44" class="pixel" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="28" width="50" height="12" rx="6" fill="white" opacity="0.9"/>
+          <rect x="30" y="16" width="30" height="16" rx="8" fill="white" opacity="0.9"/>
+          <rect x="10" y="22" width="24" height="14" rx="7" fill="white" opacity="0.85"/>
+          <rect x="56" y="20" width="22" height="14" rx="7" fill="white" opacity="0.85"/>
+        </svg>
+      </div>
+
+      <!-- pixel cloud 2 -->
+      <div class="pixel-cloud pixel-cloud-2" style="animation-duration:8s;">
+        <svg width="70" height="36" viewBox="0 0 70 36" class="pixel" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="22" width="42" height="10" rx="5" fill="white" opacity="0.85"/>
+          <rect x="22" y="12" width="26" height="14" rx="7" fill="white" opacity="0.85"/>
+          <rect x="8" y="18" width="20" height="12" rx="6" fill="white" opacity="0.8"/>
+        </svg>
+      </div>
+
+      <!-- cute pixel fox sitting with a book -->
+      <div class="pixel-bear">
+        <svg width="140" height="170" viewBox="0 0 140 170" xmlns="http://www.w3.org/2000/svg">
+          <!-- fluffy tail -->
+          <ellipse cx="108" cy="132" rx="26" ry="20" fill="#E8955A"/>
+          <ellipse cx="112" cy="128" rx="14" ry="12" fill="#FDEBD0"/>
+          <!-- ear left pointy -->
+          <polygon points="30,40 18,6 48,28" fill="#E8955A"/>
+          <polygon points="33,38 24,14 45,30" fill="#D4784A"/>
+          <!-- ear right pointy -->
+          <polygon points="96,40 112,6 82,28" fill="#E8955A"/>
+          <polygon points="93,38 106,14 85,30" fill="#D4784A"/>
+          <!-- head round -->
+          <ellipse cx="63" cy="58" rx="38" ry="34" fill="#E8955A"/>
+          <!-- white face mask -->
+          <ellipse cx="63" cy="66" rx="24" ry="20" fill="#FDEBD0"/>
+          <!-- eyes big cute -->
+          <ellipse cx="50" cy="52" rx="7" ry="7" fill="#3A2E2E"/>
+          <ellipse cx="76" cy="52" rx="7" ry="7" fill="#3A2E2E"/>
+          <circle cx="53" cy="49" r="3" fill="white"/>
+          <circle cx="79" cy="49" r="3" fill="white"/>
+          <circle cx="50" cy="53" r="3" fill="#1a1414"/>
+          <circle cx="76" cy="53" r="3" fill="#1a1414"/>
+          <!-- nose small -->
+          <ellipse cx="63" cy="65" rx="5" ry="4" fill="#3A2E2E"/>
+          <!-- cute smile -->
+          <path d="M57 70 Q63 77 69 70" stroke="#3A2E2E" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <!-- blush -->
+          <ellipse cx="40" cy="65" rx="7" ry="4" fill="#F5907A" opacity="0.45"/>
+          <ellipse cx="86" cy="65" rx="7" ry="4" fill="#F5907A" opacity="0.45"/>
+          <!-- body -->
+          <ellipse cx="63" cy="120" rx="32" ry="36" fill="#E8955A"/>
+          <!-- belly white -->
+          <ellipse cx="63" cy="124" rx="18" ry="22" fill="#FDEBD0"/>
+          <!-- left arm -->
+          <ellipse cx="27" cy="116" rx="10" ry="18" fill="#E8955A" transform="rotate(-18 27 116)"/>
+          <!-- right arm -->
+          <ellipse cx="99" cy="116" rx="10" ry="18" fill="#E8955A" transform="rotate(18 99 116)"/>
+          <!-- book purple -->
+          <rect x="34" y="126" width="58" height="38" rx="5" fill="#7B6BAE"/>
+          <rect x="34" y="126" width="4" height="38" fill="#5C4F8A"/>
+          <rect x="62" y="126" width="3" height="38" fill="#5C4F8A"/>
+          <rect x="40" y="133" width="19" height="2.5" rx="1" fill="rgba(255,255,255,0.6)"/>
+          <rect x="40" y="139" width="15" height="2.5" rx="1" fill="rgba(255,255,255,0.4)"/>
+          <rect x="40" y="145" width="17" height="2.5" rx="1" fill="rgba(255,255,255,0.4)"/>
+          <rect x="40" y="151" width="12" height="2.5" rx="1" fill="rgba(255,255,255,0.35)"/>
+          <rect x="67" y="133" width="19" height="2.5" rx="1" fill="rgba(255,255,255,0.6)"/>
+          <rect x="67" y="139" width="15" height="2.5" rx="1" fill="rgba(255,255,255,0.4)"/>
+          <rect x="67" y="145" width="17" height="2.5" rx="1" fill="rgba(255,255,255,0.4)"/>
+          <rect x="67" y="151" width="12" height="2.5" rx="1" fill="rgba(255,255,255,0.35)"/>
+          <!-- feet -->
+          <ellipse cx="48" cy="154" rx="14" ry="9" fill="#D4784A"/>
+          <ellipse cx="78" cy="154" rx="14" ry="9" fill="#D4784A"/>
+        </svg>
+      </div>
+
+      <!-- floating book 1 -->
+      <div class="pixel-book pixel-book-1">
+        <svg width="44" height="52" viewBox="0 0 44 52" class="pixel" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="40" height="48" rx="5" fill="#7B6BAE"/>
+          <rect x="2" y="2" width="6" height="48" fill="#5C4F8A"/>
+          <rect x="10" y="10" width="26" height="3" rx="1" fill="rgba(255,255,255,0.5)"/>
+          <rect x="10" y="17" width="20" height="3" rx="1" fill="rgba(255,255,255,0.35)"/>
+          <rect x="10" y="24" width="24" height="3" rx="1" fill="rgba(255,255,255,0.35)"/>
+          <rect x="10" y="31" width="18" height="3" rx="1" fill="rgba(255,255,255,0.35)"/>
+        </svg>
+      </div>
+
+      <!-- floating book 2 -->
+      <div class="pixel-book pixel-book-2">
+        <svg width="38" height="46" viewBox="0 0 38 46" class="pixel" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="34" height="42" rx="5" fill="#6BAE8A"/>
+          <rect x="2" y="2" width="5" height="42" fill="#4a9470"/>
+          <rect x="9" y="8" width="22" height="3" rx="1" fill="rgba(255,255,255,0.5)"/>
+          <rect x="9" y="15" width="18" height="3" rx="1" fill="rgba(255,255,255,0.35)"/>
+          <rect x="9" y="22" width="20" height="3" rx="1" fill="rgba(255,255,255,0.35)"/>
+        </svg>
+      </div>
+
+      <!-- stars -->
+      <div class="pixel-star pixel-star-1">
+        <svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="12,2 15,9 22,9 16,14 18,21 12,17 6,21 8,14 2,9 9,9" fill="#F5C842" opacity="0.9"/>
+        </svg>
+      </div>
+      <div class="pixel-star pixel-star-2">
+        <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="12,2 15,9 22,9 16,14 18,21 12,17 6,21 8,14 2,9 9,9" fill="#E8955A" opacity="0.8"/>
+        </svg>
+      </div>
+      <div class="pixel-star pixel-star-3">
+        <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="12,2 15,9 22,9 16,14 18,21 12,17 6,21 8,14 2,9 9,9" fill="#7B6BAE" opacity="0.8"/>
+        </svg>
+      </div>
+
+      <!-- ground grass -->
+      <div class="art-ground">
+        <svg width="300" height="40" viewBox="0 0 300 40" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="150" cy="30" rx="130" ry="12" fill="rgba(107,174,138,0.15)"/>
+          <!-- pixel grass blades -->
+          <g style="animation: grassWave 2s ease-in-out infinite">
+            <rect x="60" y="16" width="6" height="16" rx="3" fill="#6BAE8A" opacity="0.7"/>
+            <rect x="80" y="12" width="6" height="20" rx="3" fill="#6BAE8A" opacity="0.8"/>
+            <rect x="100" y="18" width="6" height="14" rx="3" fill="#6BAE8A" opacity="0.7"/>
+            <rect x="120" y="14" width="6" height="18" rx="3" fill="#6BAE8A" opacity="0.8"/>
+            <rect x="140" y="16" width="6" height="16" rx="3" fill="#6BAE8A" opacity="0.7"/>
+            <rect x="160" y="12" width="6" height="20" rx="3" fill="#6BAE8A" opacity="0.8"/>
+            <rect x="180" y="18" width="6" height="14" rx="3" fill="#6BAE8A" opacity="0.7"/>
+            <rect x="200" y="14" width="6" height="18" rx="3" fill="#6BAE8A" opacity="0.8"/>
+            <rect x="220" y="16" width="6" height="16" rx="3" fill="#6BAE8A" opacity="0.7"/>
+          </g>
+          <!-- tiny flowers -->
+          <circle cx="70" cy="14" r="4" fill="#F5C842" opacity="0.8"/>
+          <circle cx="150" cy="12" r="3" fill="#E87070" opacity="0.7"/>
+          <circle cx="210" cy="14" r="4" fill="#F5C842" opacity="0.8"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats Strip -->
+  <div class="stats-strip animate-in">
+    <div class="stat-item">
+      <div class="stat-num">Smart</div>
+      <div class="stat-lbl"><i class="fa-solid fa-brain"></i> AI Scheduling</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">Real-time</div>
+      <div class="stat-lbl"><i class="fa-solid fa-fire"></i> Burnout Monitor</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">Auto</div>
+      <div class="stat-lbl"><i class="fa-solid fa-rotate"></i> Plan Adjusts</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">Free</div>
+      <div class="stat-lbl"><i class="fa-solid fa-heart"></i> Always</div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <section class="features-section" id="features">
+    <div style="max-width:1100px;margin:0 auto;text-align:center;">
+      <div class="section-tag animate-in"><i class="fa-solid fa-sparkles"></i> Features</div>
+      <h2 class="section-title animate-in delay-1">Everything you need to<br/>study without burning out</h2>
+      <p class="section-sub section-center animate-in delay-2">Built for students who want to study smart — not just hard.</p>
+
+      <div class="features-grid">
+        <div class="feature-card animate-in delay-1" style="--card-accent: linear-gradient(90deg,#E8955A,#F5C842);">
+          <div class="feature-icon" style="background:linear-gradient(135deg,#fdebd0,#f5cba7);">
+            <i class="fa-solid fa-calendar-check" style="color:#D4784A;"></i>
+          </div>
+          <h3>Smart Scheduling</h3>
+          <p>Our algorithm distributes your study topics intelligently across your available days, front-loading harder material early.</p>
+        </div>
+        <div class="feature-card animate-in delay-2" style="--card-accent: linear-gradient(90deg,#7B6BAE,#a78bfa);">
+          <div class="feature-icon" style="background:linear-gradient(135deg,#ede9f8,#d8d0f0);">
+            <i class="fa-solid fa-fire-flame-curved" style="color:#5C4F8A;"></i>
+          </div>
+          <h3>Burnout Tracker</h3>
+          <p>Log your daily study hours, sleep, and stress. Our weighted algorithm scores your burnout risk so you can act before it's too late.</p>
+        </div>
+        <div class="feature-card animate-in delay-3" style="--card-accent: linear-gradient(90deg,#6BAE8A,#34d399);">
+          <div class="feature-icon" style="background:linear-gradient(135deg,#d4f5e2,#b8ecd0);">
+            <i class="fa-solid fa-rotate" style="color:#2e7a52;"></i>
+          </div>
+          <h3>Auto Adjustment</h3>
+          <p>Mark topics complete and your schedule reshuffles automatically. Life happens — your plan adapts with you.</p>
+        </div>
+        <div class="feature-card animate-in delay-1" style="--card-accent: linear-gradient(90deg,#E87070,#fb923c);">
+          <div class="feature-icon" style="background:linear-gradient(135deg,#fdd4d4,#f5b0b0);">
+            <i class="fa-solid fa-gauge-high" style="color:#a81a1a;"></i>
+          </div>
+          <h3>Risk Dashboard</h3>
+          <p>Get a clear overview of your burnout risk level — LOW, MEDIUM, or HIGH — with alerts when things get critical.</p>
+        </div>
+        <div class="feature-card animate-in delay-2" style="--card-accent: linear-gradient(90deg,#F5C842,#fbbf24);">
+          <div class="feature-icon" style="background:linear-gradient(135deg,#fef9c3,#fef08a);">
+            <i class="fa-solid fa-layer-group" style="color:#92600a;"></i>
+          </div>
+          <h3>Multi-Subject</h3>
+          <p>Handle all your subjects at once. Each one gets its own tailored plan based on exam date, difficulty, and your study hours.</p>
+        </div>
+        <div class="feature-card animate-in delay-3" style="--card-accent: linear-gradient(90deg,#60a5fa,#7B6BAE);">
+          <div class="feature-icon" style="background:linear-gradient(135deg,#dbeafe,#bfdbfe);">
+            <i class="fa-solid fa-chart-line" style="color:#1d4ed8;"></i>
+          </div>
+          <h3>Progress Tracking</h3>
+          <p>See your completion percentage per subject at a glance. Visual progress bars keep you motivated to keep going.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="how-section" id="how">
+    <div style="max-width:1100px;margin:0 auto;text-align:center;">
+      <div class="section-tag animate-in"><i class="fa-solid fa-list-ol"></i> How It Works</div>
+      <h2 class="section-title animate-in delay-1">Up and running in minutes</h2>
+      <p class="section-sub section-center animate-in delay-2">No complicated setup. Just sign up and start studying smarter.</p>
+
+      <div class="steps-row">
+        <div class="step animate-in delay-1">
+          <div class="step-num" style="background:linear-gradient(135deg,#fdebd0,#f5cba7);border-color:var(--peach-dark);">
+            <i class="fa-solid fa-user-plus" style="color:var(--orange-dark);font-size:1.3rem;"></i>
+          </div>
+          <h4>Create Account</h4>
+          <p>Register in seconds — just name, email, password.</p>
+        </div>
+        <div class="step animate-in delay-2">
+          <div class="step-num" style="background:linear-gradient(135deg,#ede9f8,#d8d0f0);border-color:rgba(123,107,174,0.3);">
+            <i class="fa-solid fa-book" style="color:var(--purple-dark);font-size:1.3rem;"></i>
+          </div>
+          <h4>Add Subjects</h4>
+          <p>Enter your subjects, exam dates, and difficulty levels.</p>
+        </div>
+        <div class="step animate-in delay-3">
+          <div class="step-num" style="background:linear-gradient(135deg,#d4f5e2,#b8ecd0);border-color:rgba(107,174,138,0.3);">
+            <i class="fa-solid fa-calendar-days" style="color:var(--green-dark);font-size:1.3rem;"></i>
+          </div>
+          <h4>Get Your Plan</h4>
+          <p>Instantly get a day-by-day study schedule, optimized for you.</p>
+        </div>
+        <div class="step animate-in delay-4">
+          <div class="step-num" style="background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:rgba(245,200,66,0.4);">
+            <i class="fa-solid fa-chart-line" style="color:#92600a;font-size:1.3rem;"></i>
+          </div>
+          <h4>Track & Adjust</h4>
+          <p>Log daily progress, monitor burnout, stay on track.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Burnout Section -->
+  <section class="burnout-section">
+    <div class="burnout-inner">
+      <div class="burnout-text animate-left">
+        <div class="section-tag"><i class="fa-solid fa-fire-flame-curved"></i> Burnout Monitor</div>
+        <h2 class="section-title">Know before you<br/><span style="background:linear-gradient(135deg,var(--orange),var(--red));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">burn out</span></h2>
+        <p class="section-sub" style="margin-bottom:24px;">
+          Our weighted algorithm analyses your work hours, sleep quality, and stress levels daily — giving you a clear burnout risk score before it's too late.
+        </p>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:12px;">
+          <li style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:0.95rem;">
+            <span style="width:32px;height:32px;background:var(--peach);border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--peach-dark);flex-shrink:0;">
+              <i class="fa-solid fa-moon" style="color:var(--orange-dark);font-size:0.8rem;"></i>
+            </span>
+            Sleep quality tracked daily (40% weight)
+          </li>
+          <li style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:0.95rem;">
+            <span style="width:32px;height:32px;background:var(--peach);border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--peach-dark);flex-shrink:0;">
+              <i class="fa-solid fa-clock" style="color:var(--orange-dark);font-size:0.8rem;"></i>
+            </span>
+            Work hours monitored (35% weight)
+          </li>
+          <li style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:0.95rem;">
+            <span style="width:32px;height:32px;background:var(--peach);border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--peach-dark);flex-shrink:0;">
+              <i class="fa-solid fa-face-meh" style="color:var(--orange-dark);font-size:0.8rem;"></i>
+            </span>
+            Self-reported stress scored (25% weight)
+          </li>
+        </ul>
+      </div>
+
+      <div class="burnout-card animate-right">
+        <h4><i class="fa-solid fa-fire" style="color:var(--orange);margin-right:6px;"></i> Today's Burnout Score</h4>
+        <div class="meter-row">
+          <div class="meter-label"><span><i class="fa-solid fa-clock" style="color:var(--orange);"></i> Work Hours</span><span>8h / ideal 6h</span></div>
+          <div class="meter-bar"><div class="meter-fill" style="width:72%;background:linear-gradient(90deg,var(--orange),var(--orange-dark));"></div></div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-label"><span><i class="fa-solid fa-moon" style="color:var(--purple);"></i> Sleep Hours</span><span>5h / ideal 8h</span></div>
+          <div class="meter-bar"><div class="meter-fill" style="width:85%;background:linear-gradient(90deg,var(--purple),var(--purple-dark));"></div></div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-label"><span><i class="fa-solid fa-face-meh" style="color:var(--red);"></i> Stress Level</span><span>7 / 10</span></div>
+          <div class="meter-bar"><div class="meter-fill" style="width:70%;background:linear-gradient(90deg,var(--red),#c0392b);"></div></div>
+        </div>
+        <div class="risk-display high">
+          <i class="fa-solid fa-triangle-exclamation"></i> Burnout Score: 78.5 — HIGH RISK
+        </div>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-top:10px;font-weight:600;text-align:center;">
+          <i class="fa-solid fa-circle-info" style="color:var(--orange);"></i> Take a break! Your body is telling you something.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <!-- pixel animals floating in CTA -->
+    <div style="position:absolute;left:5%;top:50%;transform:translateY(-50%);animation:float 4s ease-in-out infinite;opacity:0.3;">
+      <svg width="60" height="70" viewBox="0 0 60 70" class="pixel" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="8" width="12" height="12" rx="6" fill="white"/>
+        <rect x="38" y="8" width="12" height="12" rx="6" fill="white"/>
+        <rect x="8" y="16" width="44" height="36" rx="18" fill="white"/>
+        <rect x="18" y="28" width="8" height="8" rx="4" fill="#7B6BAE"/>
+        <rect x="34" y="28" width="8" height="8" rx="4" fill="#7B6BAE"/>
+        <rect x="22" y="40" width="16" height="4" rx="2" fill="#7B6BAE"/>
+        <rect x="16" y="50" width="12" height="18" rx="6" fill="white"/>
+        <rect x="32" y="50" width="12" height="18" rx="6" fill="white"/>
+      </svg>
+    </div>
+    <div style="position:absolute;right:5%;top:50%;transform:translateY(-50%);animation:float 5s ease-in-out infinite 1s;opacity:0.3;">
+      <svg width="50" height="60" viewBox="0 0 50 60" class="pixel" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="8" width="10" height="10" rx="5" fill="white"/>
+        <rect x="34" y="8" width="10" height="10" rx="5" fill="white"/>
+        <rect x="4" y="14" width="42" height="32" rx="16" fill="white"/>
+        <rect x="14" y="24" width="8" height="8" rx="4" fill="#E8955A"/>
+        <rect x="28" y="24" width="8" height="8" rx="4" fill="#E8955A"/>
+        <rect x="18" y="36" width="14" height="4" rx="2" fill="#E8955A"/>
+        <rect x="14" y="44" width="10" height="14" rx="5" fill="white"/>
+        <rect x="26" y="44" width="10" height="14" rx="5" fill="white"/>
+      </svg>
+    </div>
+
+    <h2 class="animate-in">Ready to study smarter? 🌿</h2>
+    <p class="animate-in delay-1">Join StudyFlow today — it's free, it's simple, and it actually works.</p>
+    <a href="/login" class="btn-cta animate-in delay-2">
+      <i class="fa-solid fa-rocket"></i> Get Started Free
+    </a>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-brand"><i class="fa-solid fa-book-open"></i> Study<span>Flow</span></div>
+    <p class="footer-tagline">Study smarter. Stress lesser. Live better. 🌿</p>
+    <div class="footer-links">
+      <a href="/login"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+      <a href="#features"><i class="fa-solid fa-star"></i> Features</a>
+      <a href="#how"><i class="fa-solid fa-list-ol"></i> How It Works</a>
+      <a href="/dashboard"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+    </div>
+    <div class="footer-bottom">
+      Built with <i class="fa-solid fa-heart" style="color:var(--orange);"></i> for students everywhere &nbsp;·&nbsp;
+      StudyFlow &copy; 2026 &nbsp;·&nbsp;
+      <i class="fa-brands fa-python" style="color:var(--orange);"></i> FastAPI + MySQL
+    </div>
+  </footer>
+
+</body>
+</html>

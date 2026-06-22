@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StudyFlow — Daily Log</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+
+  <nav class="navbar">
+    <div class="nav-brand"><i class="fa-solid fa-book-open"></i> Study<span>Flow</span></div>
+    <div class="nav-links">
+      <a href="/dashboard"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+      <a href="/subjects"><i class="fa-solid fa-layer-group"></i> Subjects</a>
+      <a href="#" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <h2><i class="fa-solid fa-chart-line"></i> Daily Log</h2>
+      <p>Track your workload, sleep & stress to monitor burnout risk</p>
+    </div>
+
+    <div class="card form-card">
+      <h3 id="log-form-title" style="font-family:'Baloo 2',cursive;font-size:1.2rem;margin-bottom:20px;display:flex;align-items:center;gap:8px;">
+        <i class="fa-solid fa-pen-to-square" style="color:var(--orange)"></i> Log Today
+      </h3>
+      <input type="hidden" id="edit-log-id" value=""/>
+      <div class="form-row">
+        <div class="form-group">
+          <label><i class="fa-solid fa-calendar"></i> Date</label>
+          <input type="date" id="log-date"/>
+        </div>
+        <div class="form-group">
+          <label><i class="fa-solid fa-clock"></i> Work / Study Hours</label>
+          <input type="number" id="log-work" placeholder="e.g. 6" step="0.5" min="0" max="24"/>
+        </div>
+        <div class="form-group">
+          <label><i class="fa-solid fa-moon"></i> Sleep Hours</label>
+          <input type="number" id="log-sleep" placeholder="e.g. 7" step="0.5" min="0" max="24"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-face-meh"></i> Stress Level: <span id="stress-display" style="color:var(--orange-dark)">5</span>/10</label>
+        <input type="range" id="log-stress" min="1" max="10" value="5"
+          oninput="document.getElementById('stress-display').textContent = this.value"/>
+        <div class="stress-labels">
+          <span><i class="fa-solid fa-face-smile"></i> Chill</span>
+          <span><i class="fa-solid fa-face-meh"></i> Okay</span>
+          <span><i class="fa-solid fa-face-frown"></i> Stressed</span>
+          <span><i class="fa-solid fa-fire"></i> Burning out</span>
+        </div>
+      </div>
+      <div id="log-error" class="error-msg"></div>
+      <div id="log-result" class="burnout-result hidden"></div>
+      <div class="form-actions">
+        <button class="btn-primary" onclick="saveLog()"><i class="fa-solid fa-floppy-disk"></i> Save Log</button>
+        <button class="btn-ghost hidden" id="log-cancel-btn" onclick="cancelLogEdit()"><i class="fa-solid fa-xmark"></i> Cancel</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3><i class="fa-solid fa-clock-rotate-left"></i> Log History (last 14 days)</h3>
+      <div id="logs-container"><div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div></div>
+    </div>
+  </div>
+
+  <script>
+    const user = JSON.parse(localStorage.getItem("sf_user") || "null");
+    if (!user) window.location.href = "/";
+    function logout() { localStorage.removeItem("sf_user"); window.location.href = "/"; }
+
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("log-date").value = today;
+
+    async function loadLogs() {
+      const res = await fetch(`/api/logs/${user.id}`);
+      const logs = await res.json();
+      const el = document.getElementById("logs-container");
+      if (!logs.length) {
+        el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-chart-line"></i> No logs yet. Log your day above!</div>`;
+        return;
+      }
+      el.innerHTML = `<table class="log-table">
+        <thead><tr>
+          <th><i class="fa-solid fa-calendar"></i> Date</th>
+          <th><i class="fa-solid fa-clock"></i> Work Hrs</th>
+          <th><i class="fa-solid fa-moon"></i> Sleep Hrs</th>
+          <th><i class="fa-solid fa-face-meh"></i> Stress</th>
+          <th><i class="fa-solid fa-fire"></i> Burnout</th>
+          <th><i class="fa-solid fa-bolt"></i> Risk</th>
+          <th><i class="fa-solid fa-gear"></i> Actions</th>
+        </tr></thead>
+        <tbody>${logs.map(l => `<tr>
+          <td>${l.log_date}</td>
+          <td>${l.work_hours}h</td>
+          <td>${l.sleep_hours}h</td>
+          <td>${l.stress_level}/10</td>
+          <td>${l.burnout_score}</td>
+          <td><span class="risk-badge risk-${l.risk_level.toLowerCase()}">${l.risk_level}</span></td>
+          <td style="display:flex;gap:6px;">
+            <button class="btn-icon" onclick="editLog(${l.id},${l.work_hours},${l.sleep_hours},${l.stress_level},'${l.log_date}')"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn-icon danger" onclick="deleteLog(${l.id})"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>`).join("")}</tbody>
+      </table>`;
+    }
+
+    async function saveLog() {
+      const editId = document.getElementById("edit-log-id").value;
+      const work_hours = parseFloat(document.getElementById("log-work").value);
+      const sleep_hours = parseFloat(document.getElementById("log-sleep").value);
+      const stress_level = parseInt(document.getElementById("log-stress").value);
+      const log_date = document.getElementById("log-date").value;
+      const errEl = document.getElementById("log-error");
+      const resEl = document.getElementById("log-result");
+      errEl.textContent = ""; resEl.classList.add("hidden");
+
+      if (!work_hours || !sleep_hours || !log_date) {
+        errEl.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Please fill all fields.'; return;
+      }
+
+      const url = editId ? `/api/logs/${editId}` : `/api/logs`;
+      const method = editId ? "PUT" : "POST";
+      const body = editId ? { work_hours, sleep_hours, stress_level } : { user_id: user.id, work_hours, sleep_hours, stress_level, log_date };
+
+      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (data.error) { errEl.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${data.error}`; return; }
+
+      const risk = data.risk_level || "LOW";
+      const msgs = { LOW: "You're doing great! Keep it balanced.", MEDIUM: "Watch your stress — take short breaks.", HIGH: "Please rest and reduce your workload today!" };
+      const icons = { LOW: "fa-face-smile", MEDIUM: "fa-face-meh", HIGH: "fa-triangle-exclamation" };
+      resEl.innerHTML = `
+        <strong><i class="fa-solid fa-fire" style="color:var(--orange)"></i> Burnout Score: ${data.burnout_score}</strong>
+        <span class="risk-badge risk-${risk.toLowerCase()}">${risk} RISK</span>
+        <p><i class="fa-solid ${icons[risk]}" style="color:var(--orange)"></i> ${msgs[risk]}</p>`;
+      resEl.classList.remove("hidden");
+      cancelLogEdit(); loadLogs();
+    }
+
+    function editLog(id, work, sleep, stress, logDate) {
+      document.getElementById("edit-log-id").value = id;
+      document.getElementById("log-work").value = work;
+      document.getElementById("log-sleep").value = sleep;
+      document.getElementById("log-stress").value = stress;
+      document.getElementById("stress-display").textContent = stress;
+      document.getElementById("log-date").value = logDate;
+      document.getElementById("log-form-title").innerHTML = '<i class="fa-solid fa-pen" style="color:var(--orange)"></i> Edit Log';
+      document.getElementById("log-cancel-btn").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelLogEdit() {
+      document.getElementById("edit-log-id").value = "";
+      document.getElementById("log-work").value = "";
+      document.getElementById("log-sleep").value = "";
+      document.getElementById("log-stress").value = 5;
+      document.getElementById("stress-display").textContent = "5";
+      document.getElementById("log-date").value = today;
+      document.getElementById("log-form-title").innerHTML = '<i class="fa-solid fa-pen-to-square" style="color:var(--orange)"></i> Log Today';
+      document.getElementById("log-cancel-btn").classList.add("hidden");
+    }
+
+    async function deleteLog(id) {
+      if (!confirm("Delete this log?")) return;
+      await fetch(`/api/logs/${id}`, { method: "DELETE" });
+      loadLogs();
+    }
+
+    loadLogs();
+  </script>
+</body>
+</html>

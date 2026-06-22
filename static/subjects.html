@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StudyFlow — Subjects</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+
+  <nav class="navbar">
+    <div class="nav-brand"><i class="fa-solid fa-book-open"></i> Study<span>Flow</span></div>
+    <div class="nav-links">
+      <a href="/dashboard"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+      <a href="/logs"><i class="fa-solid fa-chart-line"></i> Daily Log</a>
+      <a href="#" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <h2><i class="fa-solid fa-layer-group"></i> Subjects</h2>
+      <p>Manage your subjects and view your study plans</p>
+    </div>
+
+    <div class="card form-card">
+      <h3 id="form-title" style="font-family:'Baloo 2',cursive;font-size:1.2rem;margin-bottom:20px;display:flex;align-items:center;gap:8px;">
+        <i class="fa-solid fa-plus" style="color:var(--orange)"></i> Add Subject
+      </h3>
+      <input type="hidden" id="edit-id" value=""/>
+      <div class="form-row">
+        <div class="form-group">
+          <label><i class="fa-solid fa-book"></i> Subject Name</label>
+          <input type="text" id="sub-name" placeholder="e.g. Software Engineering"/>
+        </div>
+        <div class="form-group">
+          <label><i class="fa-solid fa-calendar"></i> Exam Date</label>
+          <input type="date" id="sub-date"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label><i class="fa-solid fa-gauge"></i> Difficulty</label>
+          <select id="sub-diff">
+            <option value="1">1 — Easy</option>
+            <option value="2">2 — Okay</option>
+            <option value="3" selected>3 — Medium</option>
+            <option value="4">4 — Hard</option>
+            <option value="5">5 — Very Hard</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label><i class="fa-solid fa-list-check"></i> Total Topics</label>
+          <input type="number" id="sub-topics" placeholder="e.g. 20" min="1"/>
+        </div>
+        <div class="form-group">
+          <label><i class="fa-solid fa-clock"></i> Daily Study Hours</label>
+          <input type="number" id="sub-hours" placeholder="e.g. 3" step="0.5" min="0.5"/>
+        </div>
+      </div>
+      <div id="sub-error" class="error-msg"></div>
+      <div class="form-actions">
+        <button class="btn-primary" onclick="saveSubject()"><i class="fa-solid fa-floppy-disk"></i> Save Subject</button>
+        <button class="btn-ghost hidden" id="cancel-btn" onclick="cancelEdit()"><i class="fa-solid fa-xmark"></i> Cancel</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3><i class="fa-solid fa-book-bookmark"></i> Your Subjects</h3>
+      <div id="subjects-container"><div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div></div>
+    </div>
+
+    <div id="plan-modal" class="modal hidden">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-calendar-days"></i> <span id="plan-title">Study Plan</span></h3>
+          <button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="plan-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const user = JSON.parse(localStorage.getItem("sf_user") || "null");
+    if (!user) window.location.href = "/";
+    function logout() { localStorage.removeItem("sf_user"); window.location.href = "/"; }
+
+    async function loadSubjects() {
+      const res = await fetch(`/api/subjects/${user.id}`);
+      const subjects = await res.json();
+      const el = document.getElementById("subjects-container");
+      if (!subjects.length) {
+        el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-book-open"></i> No subjects yet. Add one above!</div>`;
+        return;
+      }
+      el.innerHTML = subjects.map(s => {
+        const pct = Math.round((s.completed_topics / s.total_topics) * 100);
+        const diffLabel = ["","Easy","Okay","Medium","Hard","Very Hard"][s.difficulty] || "";
+        return `<div class="subject-card">
+          <div class="subject-top">
+            <strong><i class="fa-solid fa-book"></i> ${s.name}</strong>
+            <div class="card-actions">
+              <button class="btn-icon" onclick="viewPlan(${s.id}, '${s.name}')"><i class="fa-solid fa-calendar-days"></i> Plan</button>
+              <button class="btn-icon" onclick="editSubject(${s.id})"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button class="btn-icon danger" onclick="deleteSubject(${s.id})"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+          <div class="subject-meta">
+            <span><i class="fa-solid fa-calendar"></i> ${s.exam_date}</span>
+            <span class="badge diff-${s.difficulty}">${diffLabel}</span>
+            <span><i class="fa-solid fa-clock"></i> ${s.daily_hours}h/day</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="progress-row">
+            <span><i class="fa-solid fa-list-check" style="color:var(--orange)"></i> ${s.completed_topics}/${s.total_topics} topics (${pct}%)</span>
+            <div class="progress-update">
+              <input type="number" id="prog-${s.id}" value="${s.completed_topics}" min="0" max="${s.total_topics}" style="width:60px"/>
+              <button class="btn-small" onclick="updateProgress(${s.id})"><i class="fa-solid fa-check"></i> Update</button>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    async function saveSubject() {
+      const editId = document.getElementById("edit-id").value;
+      const body = {
+        user_id: user.id,
+        name: document.getElementById("sub-name").value.trim(),
+        exam_date: document.getElementById("sub-date").value,
+        difficulty: parseInt(document.getElementById("sub-diff").value),
+        total_topics: parseInt(document.getElementById("sub-topics").value),
+        daily_hours: parseFloat(document.getElementById("sub-hours").value)
+      };
+      const errEl = document.getElementById("sub-error");
+      errEl.textContent = "";
+      if (!body.name || !body.exam_date || !body.total_topics || !body.daily_hours) {
+        errEl.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Please fill all fields.'; return;
+      }
+      const url = editId ? `/api/subjects/${editId}` : `/api/subjects`;
+      const method = editId ? "PUT" : "POST";
+      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (data.error) { errEl.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${data.error}`; return; }
+      cancelEdit(); loadSubjects();
+    }
+
+    async function editSubject(id) {
+      const res = await fetch(`/api/subjects/${user.id}`);
+      const subjects = await res.json();
+      const s = subjects.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById("edit-id").value = id;
+      document.getElementById("sub-name").value = s.name;
+      document.getElementById("sub-date").value = s.exam_date;
+      document.getElementById("sub-diff").value = s.difficulty;
+      document.getElementById("sub-topics").value = s.total_topics;
+      document.getElementById("sub-hours").value = s.daily_hours;
+      document.getElementById("form-title").innerHTML = '<i class="fa-solid fa-pen" style="color:var(--orange)"></i> Edit Subject';
+      document.getElementById("cancel-btn").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelEdit() {
+      document.getElementById("edit-id").value = "";
+      document.getElementById("sub-name").value = "";
+      document.getElementById("sub-date").value = "";
+      document.getElementById("sub-diff").value = "3";
+      document.getElementById("sub-topics").value = "";
+      document.getElementById("sub-hours").value = "";
+      document.getElementById("form-title").innerHTML = '<i class="fa-solid fa-plus" style="color:var(--orange)"></i> Add Subject';
+      document.getElementById("cancel-btn").classList.add("hidden");
+    }
+
+    async function deleteSubject(id) {
+      if (!confirm("Delete this subject?")) return;
+      await fetch(`/api/subjects/${id}`, { method: "DELETE" });
+      loadSubjects();
+    }
+
+    async function updateProgress(id) {
+      const val = parseInt(document.getElementById(`prog-${id}`).value);
+      const res = await fetch(`/api/subjects/${id}/progress`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ completed_topics: val })
+      });
+      if (res.ok) loadSubjects();
+    }
+
+    async function viewPlan(id, name) {
+      const res = await fetch(`/api/subjects/${user.id}`);
+      const subjects = await res.json();
+      const s = subjects.find(x => x.id === id);
+      if (!s || !s.plan_json) return;
+      let plan;
+      try { plan = JSON.parse(s.plan_json); } catch (e) { return; }
+      document.getElementById("plan-title").textContent = `${name} — Study Plan`;
+      let html = `<div class="plan-meta">
+        <span><i class="fa-solid fa-calendar"></i> ${plan.days_until_exam} days left</span>
+        <span><i class="fa-solid fa-book"></i> ~${plan.topics_per_day_avg} topics/day</span>
+        <span><i class="fa-solid fa-clock"></i> ${plan.hours_per_day}h/day</span>
+      </div><div class="plan-grid">`;
+      (plan.schedule || []).slice(0, 14).forEach(d => {
+        html += `<div class="plan-day">
+          <div class="plan-date">${d.day}</div>
+          <div class="plan-topics">${d.topics} topics</div>
+          <div class="plan-hours"><i class="fa-solid fa-clock" style="color:var(--orange)"></i> ${d.hours}h</div>
+          <div class="plan-note">${d.note}</div>
+        </div>`;
+      });
+      if ((plan.schedule || []).length > 14) html += `<div class="plan-day plan-more">+${plan.schedule.length - 14} more days</div>`;
+      html += `</div>`;
+      document.getElementById("plan-content").innerHTML = html;
+      document.getElementById("plan-modal").classList.remove("hidden");
+    }
+
+    function closeModal() { document.getElementById("plan-modal").classList.add("hidden"); }
+    loadSubjects();
+  </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StudyFlow — Login</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body class="auth-page">
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+  <div class="bg-blob bg-blob-3"></div>
+
+  <div class="auth-container">
+    <div class="auth-brand">
+      <div class="brand-icon-wrap">
+        <i class="fa-solid fa-book-open"></i>
+      </div>
+      <h1>Study<span>Flow</span></h1>
+      <p>Your smart adaptive study planner</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="tab-btn active" onclick="switchTab('login', event)">
+        <i class="fa-solid fa-right-to-bracket"></i> Login
+      </button>
+      <button class="tab-btn" onclick="switchTab('register', event)">
+        <i class="fa-solid fa-user-plus"></i> Register
+      </button>
+    </div>
+
+    <div id="login-form" class="auth-form">
+      <div class="form-group">
+        <label><i class="fa-solid fa-envelope"></i> Email</label>
+        <input type="email" id="login-email" placeholder="you@email.com"/>
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-lock"></i> Password</label>
+        <input type="password" id="login-pass" placeholder="••••••••"/>
+      </div>
+      <div id="login-error" class="error-msg"></div>
+      <button class="btn-primary" onclick="doLogin()" style="width:100%;justify-content:center;">
+        <i class="fa-solid fa-right-to-bracket"></i> Login
+      </button>
+    </div>
+
+    <div id="register-form" class="auth-form hidden">
+      <div class="form-group">
+        <label><i class="fa-solid fa-user"></i> Username</label>
+        <input type="text" id="reg-username" placeholder="Your name"/>
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-envelope"></i> Email</label>
+        <input type="email" id="reg-email" placeholder="you@email.com"/>
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-lock"></i> Password</label>
+        <input type="password" id="reg-pass" placeholder="••••••••"/>
+      </div>
+      <div id="reg-error" class="error-msg"></div>
+      <div id="reg-success" class="success-msg"></div>
+      <button class="btn-primary" onclick="doRegister()" style="width:100%;justify-content:center;">
+        <i class="fa-solid fa-user-plus"></i> Create Account
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const API = "";
+    function switchTab(tab, e) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("login-form").classList.add("hidden");
+      document.getElementById("register-form").classList.add("hidden");
+      document.getElementById(tab + "-form").classList.remove("hidden");
+      e.target.closest(".tab-btn").classList.add("active");
+    }
+    async function doLogin() {
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-pass").value;
+      const errEl = document.getElementById("login-error");
+      errEl.textContent = "";
+      if (!email || !password) { errEl.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Please fill all fields.'; return; }
+      try {
+        const res = await fetch(`${API}/api/login`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (data.error) { errEl.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${data.error}`; return; }
+        localStorage.setItem("sf_user", JSON.stringify(data.user));
+        window.location.href = "/dashboard";
+      } catch (e) {
+        errEl.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Server error. Is FastAPI running?';
+      }
+    }
+    async function doRegister() {
+      const username = document.getElementById("reg-username").value.trim();
+      const email = document.getElementById("reg-email").value.trim();
+      const password = document.getElementById("reg-pass").value;
+      const errEl = document.getElementById("reg-error");
+      const sucEl = document.getElementById("reg-success");
+      errEl.textContent = ""; sucEl.textContent = "";
+      if (!username || !email || !password) { errEl.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Please fill all fields.'; return; }
+      try {
+        const res = await fetch(`${API}/api/register`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, email, password })
+        });
+        const data = await res.json();
+        if (data.error) { errEl.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${data.error}`; return; }
+        sucEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Account created! You can now login.';
+        setTimeout(() => { document.querySelector(".tab-btn").click(); }, 1500);
+      } catch (e) {
+        errEl.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Server error.';
+      }
+    }
+    if (localStorage.getItem("sf_user")) window.location.href = "/dashboard";
+  </script>
+</body>
+</html>

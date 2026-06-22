@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StudyFlow — Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+  <div class="bg-blob bg-blob-3"></div>
+
+  <nav class="navbar">
+    <div class="nav-brand"><i class="fa-solid fa-book-open"></i> Study<span>Flow</span></div>
+    <div class="nav-links">
+      <span class="nav-greeting"><i class="fa-solid fa-hand-wave"></i> <span id="nav-username"></span></span>
+      <a href="/subjects"><i class="fa-solid fa-layer-group"></i> Subjects</a>
+      <a href="/logs"><i class="fa-solid fa-chart-line"></i> Daily Log</a>
+      <a href="#" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <h2><i class="fa-solid fa-gauge-high"></i> Dashboard</h2>
+      <p>Your study overview at a glance</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="fa-solid fa-layer-group"></i></div>
+        <div class="stat-value" id="total-subjects">0</div>
+        <div class="stat-label">Subjects</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple"><i class="fa-solid fa-fire-flame-curved"></i></div>
+        <div class="stat-value" id="burnout-score">—</div>
+        <div class="stat-label">Avg Burnout Score</div>
+      </div>
+      <div class="stat-card" id="risk-card">
+        <div class="stat-icon orange"><i class="fa-solid fa-bolt"></i></div>
+        <div class="stat-value" id="risk-level">—</div>
+        <div class="stat-label">Risk Level</div>
+      </div>
+    </div>
+
+    <div id="burnout-alert" class="alert alert-high hidden">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      Your burnout risk is HIGH. Please rest, reduce workload, and take breaks!
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <h3><i class="fa-solid fa-book"></i> Upcoming Subjects</h3>
+        <a href="/subjects" class="btn-secondary"><i class="fa-solid fa-arrow-right"></i> Manage</a>
+      </div>
+      <div id="subjects-list"><div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading subjects...</div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <h3><i class="fa-solid fa-calendar-days"></i> Recent Daily Logs</h3>
+        <a href="/logs" class="btn-secondary"><i class="fa-solid fa-plus"></i> Add Log</a>
+      </div>
+      <div id="logs-list"><div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading logs...</div></div>
+    </div>
+  </div>
+
+  <script>
+    const user = JSON.parse(localStorage.getItem("sf_user") || "null");
+    if (!user) window.location.href = "/";
+    document.getElementById("nav-username").textContent = user.username || user.name || "";
+
+    function logout() { localStorage.removeItem("sf_user"); window.location.href = "/"; }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch(`/api/dashboard/${user.id}`);
+        const data = await res.json();
+
+        document.getElementById("total-subjects").textContent = data.total_subjects;
+        document.getElementById("burnout-score").textContent = data.avg_burnout_score || "No data";
+        document.getElementById("risk-level").textContent = data.overall_risk || "—";
+
+        const riskCard = document.getElementById("risk-card");
+        const riskIcon = riskCard.querySelector(".stat-icon");
+        if (data.overall_risk === "HIGH") {
+          riskCard.classList.add("risk-high");
+          riskIcon.className = "stat-icon red";
+          document.getElementById("burnout-alert").classList.remove("hidden");
+        } else if (data.overall_risk === "MEDIUM") {
+          riskCard.classList.add("risk-medium");
+        } else if (data.overall_risk === "LOW") {
+          riskCard.classList.add("risk-low");
+          riskIcon.className = "stat-icon green";
+        }
+
+        const subEl = document.getElementById("subjects-list");
+        if (!data.subjects.length) {
+          subEl.innerHTML = `<div class="empty-state"><i class="fa-solid fa-book-open"></i> No subjects yet. <a href="/subjects">Add one!</a></div>`;
+        } else {
+          subEl.innerHTML = data.subjects.map(s => {
+            const pct = Math.round((s.completed_topics / s.total_topics) * 100);
+            const diffLabel = ["","Easy","Okay","Medium","Hard","Very Hard"][s.difficulty] || "";
+            const diffClass = `diff-${s.difficulty}`;
+            return `<div class="subject-card">
+              <div class="subject-top">
+                <strong><i class="fa-solid fa-book"></i> ${s.name}</strong>
+                <span class="badge ${diffClass}">${diffLabel}</span>
+              </div>
+              <div class="subject-meta">
+                <span><i class="fa-solid fa-calendar"></i> ${s.exam_date}</span>
+                <span><i class="fa-solid fa-list-check"></i> ${s.completed_topics}/${s.total_topics} topics</span>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <div class="progress-label">${pct}% complete</div>
+            </div>`;
+          }).join("");
+        }
+
+        const logEl = document.getElementById("logs-list");
+        if (!data.recent_logs.length) {
+          logEl.innerHTML = `<div class="empty-state"><i class="fa-solid fa-chart-line"></i> No logs yet. <a href="/logs">Log today!</a></div>`;
+        } else {
+          logEl.innerHTML = `<table class="log-table">
+            <thead><tr>
+              <th><i class="fa-solid fa-calendar"></i> Date</th>
+              <th><i class="fa-solid fa-clock"></i> Work hrs</th>
+              <th><i class="fa-solid fa-moon"></i> Sleep hrs</th>
+              <th><i class="fa-solid fa-face-meh"></i> Stress</th>
+              <th><i class="fa-solid fa-fire"></i> Burnout</th>
+              <th><i class="fa-solid fa-bolt"></i> Risk</th>
+            </tr></thead>
+            <tbody>${data.recent_logs.map(l => `<tr>
+              <td>${l.log_date}</td><td>${l.work_hours}h</td><td>${l.sleep_hours}h</td>
+              <td>${l.stress_level}/10</td><td>${l.burnout_score}</td>
+              <td><span class="risk-badge risk-${l.risk_level.toLowerCase()}">${l.risk_level}</span></td>
+            </tr>`).join("")}</tbody>
+          </table>`;
+        }
+      } catch (e) { console.error(e); }
+    }
+    loadDashboard();
+  </script>
+</body>
+</html>
